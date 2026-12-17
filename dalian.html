@@ -152,6 +152,7 @@ body{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 
 <style>
 .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}
+.sync[hidden]{display:none!important}
 .sync{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--sub)}
 .sync i{width:8px;height:8px;border-radius:50%;background:#9aa7b2}
 .sync.on i{background:#1fa971}
@@ -469,8 +470,9 @@ let editing = false, ptab = "o", sb = null, online = false, timers = {};
 
 function setSync(){
   for (const id of ["syncPlan", "syncPack"]){
-    const el = $(id); el.classList.toggle("on", online);
-    el.querySelector("span").textContent = online ? "셋이 실시간으로 같이 보고 있어요" : "이 기기에만 저장돼요";
+    const el = $(id); el.classList.remove("on");
+    el.hidden = online;
+    el.querySelector("span").textContent = "이 기기에만 저장돼요";
   }
 }
 function save(key){
@@ -502,7 +504,7 @@ function drawPlan(){
         <input class="f" data-field="text" value="${esc(it.text)}" aria-label="내용" maxlength="80">
         <span class="mini"><button type="button" data-act="left" aria-label="전날로 옮기기"${di === 0 ? " disabled" : ""}>←</button><button type="button" data-act="up" aria-label="위로"${ii === 0 ? " disabled" : ""}>↑</button><button type="button" data-act="down" aria-label="아래로"${ii === d.items.length - 1 ? " disabled" : ""}>↓</button><button type="button" data-act="right" aria-label="다음날로 옮기기"${di === plan.days.length - 1 ? " disabled" : ""}>→</button><button type="button" data-act="del" aria-label="삭제">×</button></span>
       </li>`).join("")}</ul>
-      <form class="addrow" data-add="${di}"><input class="f" name="time" placeholder="14:00" maxlength="10" aria-label="새 일정 시간"><input class="f" name="text" placeholder="성해광장 산책" maxlength="80" aria-label="새 일정 내용"><button class="primary" type="submit" style="min-height:40px">추가</button></form>
+      <form class="addrow" data-add="${di}"><input class="f" name="time" placeholder="시간" maxlength="10" aria-label="새 일정 시간"><input class="f" name="text" placeholder="장소" maxlength="80" aria-label="새 일정 장소, 할 일"><button class="primary" type="submit" style="min-height:40px">추가</button></form>
     </article>`;
   }).join("");
 }
@@ -714,7 +716,7 @@ function dday(){
 
 drawTabs(); drawPlaces(); drawPhrases(); drawPlan(); drawPack(); dday(); route();
 if (/github\.io$/.test(location.hostname) && "serviceWorker" in navigator) navigator.serviceWorker.register("dalian-sw.js").catch(() => {});
-const net = () => { if (!navigator.onLine) { for (const id of ["syncPlan", "syncPack"]) { $(id).classList.remove("on"); $(id).querySelector("span").textContent = "인터넷이 끊겼어요. 저장해 둔 내용을 보여주고 있어요"; } } else if (online === false && sb === null) {} };
+const net = () => { if (!navigator.onLine) { for (const id of ["syncPlan", "syncPack"]) { $(id).classList.remove("on"); $(id).hidden = false; $(id).querySelector("span").textContent = "인터넷이 끊겼어요. 저장해 둔 내용을 보여주고 있어요"; } } else if (online === false && sb === null) {} };
 addEventListener("offline", net); addEventListener("online", () => { if (!online) initSync(); else setSync(); }); net(); setSync(); initSync();
 
 </script>
