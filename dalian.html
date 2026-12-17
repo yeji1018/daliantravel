@@ -170,14 +170,14 @@ body{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 .day .empty{color:var(--sub);font-size:14px}
 .day.key .empty{color:#cfe3f1}
 .edit .day{background:var(--bg);border:1px solid var(--line);color:var(--ink)}
-.edit .day li{grid-template-columns:72px minmax(0,1fr);grid-template-areas:"tm mn" "tx tx";align-items:center;padding-bottom:8px;border-bottom:1px dashed var(--line)}
-.edit .day li [data-field=time]{grid-area:tm}.edit .day li [data-field=text]{grid-area:tx}.edit .day li .mini{grid-area:mn;justify-content:flex-end}
+.edit .day li{grid-template-columns:58px minmax(0,1fr);grid-template-areas:"tm mn" "tx tx";align-items:center;padding-bottom:8px;border-bottom:1px dashed var(--line)}
+.edit .day li [data-field=time]{grid-area:tm;padding:0 4px;text-align:center;font-size:15px}.addrow [name=time]{padding:0 4px;text-align:center}.edit .day li [data-field=text]{grid-area:tx}.edit .day li .mini{grid-area:mn;justify-content:flex-end}
 .f{width:100%;height:40px;font:inherit;font-size:16px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink)}
-.mini{display:flex;gap:2px}
-.mini button{min-height:40px;min-width:36px;padding:0;border-radius:10px;background:transparent;color:var(--sub);font-size:16px;font-weight:700}
+.mini{display:flex;gap:0}
+.mini button{min-height:40px;min-width:30px;padding:0;border-radius:10px;background:transparent;color:var(--sub);font-size:16px;font-weight:700}
 .mini button:hover{background:var(--soft)}
 .mini button:disabled{opacity:.3;cursor:default}
-.addrow{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:8px}
+.addrow{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:6px}
 .whoset{display:flex;flex-wrap:wrap;gap:6px}
 .whoset button{min-height:34px;padding:0 12px;border-radius:999px;font-size:13px;background:var(--soft);color:var(--sub);border:1px solid var(--line)}
 .whoset button[aria-pressed=true]{color:#fff;border-color:transparent}
@@ -500,7 +500,7 @@ function drawPlan(){
       <ul>${d.items.map((it, ii) => `<li data-i="${ii}">
         <input class="f" data-field="time" value="${esc(it.time)}" aria-label="시간" maxlength="10">
         <input class="f" data-field="text" value="${esc(it.text)}" aria-label="내용" maxlength="80">
-        <span class="mini"><button type="button" data-act="up" aria-label="위로"${ii === 0 ? " disabled" : ""}>↑</button><button type="button" data-act="down" aria-label="아래로"${ii === d.items.length - 1 ? " disabled" : ""}>↓</button><button type="button" data-act="del" aria-label="삭제">×</button></span>
+        <span class="mini"><button type="button" data-act="left" aria-label="전날로 옮기기"${di === 0 ? " disabled" : ""}>←</button><button type="button" data-act="up" aria-label="위로"${ii === 0 ? " disabled" : ""}>↑</button><button type="button" data-act="down" aria-label="아래로"${ii === d.items.length - 1 ? " disabled" : ""}>↓</button><button type="button" data-act="right" aria-label="다음날로 옮기기"${di === plan.days.length - 1 ? " disabled" : ""}>→</button><button type="button" data-act="del" aria-label="삭제">×</button></span>
       </li>`).join("")}</ul>
       <form class="addrow" data-add="${di}"><input class="f" name="time" placeholder="14:00" maxlength="10" aria-label="새 일정 시간"><input class="f" name="text" placeholder="성해광장 산책" maxlength="80" aria-label="새 일정 내용"><button class="primary" type="submit" style="min-height:40px">추가</button></form>
     </article>`;
@@ -525,8 +525,19 @@ $("days").addEventListener("click", e => {
   const w = e.target.closest("[data-who]");
   if (w){ const k = w.dataset.who; d.who = d.who.includes(k) ? d.who.filter(x => x !== k) : Object.keys(PEOPLE).filter(x => x === k || d.who.includes(x)); save("plan"); drawPlan(); return; }
   const b = e.target.closest("[data-act]"); if (!b) return;
-  const i = +b.closest("[data-i]").dataset.i;
-  if (b.dataset.act === "del") d.items.splice(i, 1);
+  const i = +b.closest("[data-i]").dataset.i, act = b.dataset.act;
+  if (act === "left" || act === "right"){
+    const di = +art.dataset.d, tdi = di + (act === "left" ? -1 : 1), target = plan.days[tdi];
+    if (!target) return;
+    const [moved] = d.items.splice(i, 1);
+    const at = Math.min(i, target.items.length);
+    target.items.splice(at, 0, moved);
+    save("plan"); drawPlan();
+    $("days").querySelector(`[data-d="${tdi}"] [data-i="${at}"] [data-act="${act}"]:not([disabled])`)?.focus();
+    $("planErr").textContent = `'${moved.text}'을(를) ${target.date}로 옮겼어요.`;
+    return;
+  }
+  if (act === "del") d.items.splice(i, 1);
   else { const j = b.dataset.act === "up" ? i - 1 : i + 1; [d.items[i], d.items[j]] = [d.items[j], d.items[i]]; }
   save("plan"); drawPlan();
   const again = $("days").querySelector(`[data-d="${art.dataset.d}"] [data-i="${b.dataset.act === "up" ? i - 1 : b.dataset.act === "down" ? i + 1 : Math.max(0, i - 1)}"] [data-act="${b.dataset.act === "del" ? "del" : b.dataset.act}"]`);
